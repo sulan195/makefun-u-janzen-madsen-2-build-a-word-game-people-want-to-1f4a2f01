@@ -163,8 +163,12 @@ export function showPopup(text, x = 640, y = 300) {
  * Leaves and sparks drifting down the screen on a successful nest.
  * `spots` (optional) pins each particle's position/delay, which is how the
  * deterministic screenshots get the same burst every run.
+ * Accessibility (game-feel skill: ship a reduce-motion option): when the
+ * player asks for reduced motion, no particles fall at all — the score
+ * popup and the feedback line still carry the success.
  */
 export function spawnParticles(count = 14, spots = null) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = $('particles');
   const chars = ['🍃', '🍂', '✨', '🍁'];
   for (let i = 0; i < count; i += 1) {
