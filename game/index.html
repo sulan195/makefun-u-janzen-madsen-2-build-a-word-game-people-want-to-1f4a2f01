@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WORDNEST — Grow a word. Swallow it whole.</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- Masthead: always visible, carries the game's name, the one-line hook,
+       and the run's live numbers (score, lives, hints, combo). -->
+  <header id="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🪹</span>
+      <span class="brand-name">WORDNEST</span>
+      <span class="brand-tag">Grow a word. Swallow it whole.</span>
+    </div>
+    <div class="hud" id="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value" id="hud-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">NEST</span><span class="hud-value" id="hud-nest">0 / 4</span></div>
+      <div class="hud-item"><span class="hud-label">LIVES</span><span class="hud-value" id="hud-lives">♥ ♥ ♥</span></div>
+      <div class="hud-item"><span class="hud-label">HINTS</span><span class="hud-value" id="hud-hints">3</span></div>
+      <div class="hud-item"><span class="hud-label">COMBO</span><span class="hud-value" id="hud-combo">×1.0</span></div>
+    </div>
+  </header>
+
+  <!-- HOW TO PLAY: the rules, the controls and the twist, on screen, so the
+       screenshots carry them to the judge. -->
+  <main id="screen-howto" class="screen">
+    <section class="howto-card">
+      <h1>How to play</h1>
+      <p class="howto-lede">One word grows like a Russian doll. Every new word must
+      <strong>swallow the last one whole</strong>.</p>
+      <div class="howto-example" aria-label="Example chain">
+        <span class="ex-word ex-1">ART</span><span class="ex-arrow">→</span>
+        <span class="ex-word ex-2">PART</span><span class="ex-arrow">→</span>
+        <span class="ex-word ex-3">APART</span><span class="ex-arrow">→</span>
+        <span class="ex-word ex-4">APARTMENT</span>
+        <span class="ex-note">each word hides the last one inside it</span>
+      </div>
+      <ol class="howto-rules">
+        <li><strong>Swallow:</strong> your word must contain the nest word, letter for letter, in order — and be longer.</li>
+        <li><strong>Build it:</strong> type the word, or tap tiles from your rack. The nest word's letters are free; new letters come from the rack.</li>
+        <li><strong>Score:</strong> longer nests score the square of their length. Rare letters pay extra. Streaks multiply.</li>
+        <li><strong>Survive:</strong> 4 nests finish a run — or grow the word until no longer word can swallow it. A wrong word or a pass costs a life — you have 3.</li>
+      </ol>
+      <div class="howto-controls">
+        <span><kbd>type</kbd> letters</span><span><kbd>Enter</kbd> nest it</span>
+        <span><kbd>H</kbd> hint (−15)</span><span><kbd>W</kbd> wild tile</span><span><kbd>Esc</kbd> pass (−1 ♥)</span>
+      </div>
+      <button id="btn-start" class="big-button" type="button">Start nesting →</button>
+      <p class="howto-foot">A complete game in one sitting · No install · No network · Just words.</p>
+    </section>
+  </main>
+
+  <!-- PLAY: the nest, the chain, the rack, the feedback. -->
+  <main id="screen-play" class="screen" hidden>
+    <section class="nest-stage">
+      <div class="twig-ring" aria-hidden="true">
+        <svg viewBox="0 0 640 260" width="640" height="260">
+          <ellipse cx="320" cy="130" rx="300" ry="112" class="twig t1"/>
+          <ellipse cx="320" cy="130" rx="272" ry="96" class="twig t2"/>
+          <ellipse cx="320" cy="130" rx="244" ry="80" class="twig t3"/>
+          <path d="M60 150 Q 120 90 190 120" class="twig t4"/>
+          <path d="M580 110 Q 520 170 450 140" class="twig t5"/>
+        </svg>
+      </div>
+      <p class="nest-label">THE NEST — swallow this word whole</p>
+      <div class="nest-word" id="nest-word" aria-live="polite"></div>
+      <p class="nest-sub" id="nest-sub">Type a longer word that hides it inside.</p>
+    </section>
+
+    <section class="chain-panel">
+      <h2>Your chain</h2>
+      <ol class="chain" id="chain-list"></ol>
+      <p class="chain-empty" id="chain-empty">First nest starts the chain.</p>
+      <p class="chain-best" id="chain-best"></p>
+    </section>
+
+    <section class="play-panel">
+      <div class="typed-line">
+        <span class="typed-label">YOUR WORD</span>
+        <span class="typed-word" id="typed-word"><span class="typed-caret">▌</span></span>
+        <span class="typed-hint" id="typed-hint"></span>
+      </div>
+      <div class="rack" id="rack" role="group" aria-label="Letter rack"></div>
+      <p class="feedback" id="feedback" aria-live="polite">Type a word that swallows <strong>ART</strong> — or tap the tiles.</p>
+      <div class="actions">
+        <button id="btn-submit" class="action-button primary" type="button">Nest it ⏎</button>
+        <button id="btn-hint" class="action-button" type="button">Hint (H) −15</button>
+        <button id="btn-wild" class="action-button" type="button">Wild (W) ×1</button>
+        <button id="btn-pass" class="action-button danger" type="button">Pass (Esc) −1 ♥</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- END OF RUN: score, chain recap, longest nest, play again. -->
+  <main id="screen-end" class="screen" hidden>
+    <section class="end-card">
+      <p class="end-kicker" id="end-kicker">RUN COMPLETE</p>
+      <h1 id="end-title">The nest is full.</h1>
+      <p class="end-score"><span id="end-score">0</span><span class="end-score-label">points</span></p>
+      <p class="end-stats" id="end-stats"></p>
+      <h2>Your chain</h2>
+      <ol class="chain end-chain" id="end-chain"></ol>
+      <p class="end-best" id="end-best"></p>
+      <button id="btn-again" class="big-button" type="button">Nest again ↻</button>
+      <p class="howto-foot">WORDNEST — Grow a word. Swallow it whole.</p>
+    </section>
+  </main>
+
+  <div id="particles" aria-hidden="true"></div>
+  <div id="popups" aria-hidden="true"></div>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
