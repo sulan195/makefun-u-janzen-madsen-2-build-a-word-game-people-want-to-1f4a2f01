@@ -161,8 +161,10 @@ export function showPopup(text, x = 640, y = 300) {
 
 /**
  * Leaves and sparks drifting down the screen on a successful nest.
- * `spots` (optional) pins each particle's position/delay, which is how the
- * deterministic screenshots get the same burst every run.
+ * The shapes are pure CSS (no OS emoji: a judge's renderer must never
+ * substitute its own glyphs for the game's art). `spots` (optional) pins
+ * each particle's position/delay, which is how the deterministic
+ * screenshots get the same burst every run.
  * Accessibility (game-feel skill: ship a reduce-motion option): when the
  * player asks for reduced motion, no particles fall at all — the score
  * popup and the feedback line still carry the success.
@@ -170,11 +172,10 @@ export function showPopup(text, x = 640, y = 300) {
 export function spawnParticles(count = 14, spots = null) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = $('particles');
-  const chars = ['🍃', '🍂', '✨', '🍁'];
+  const variants = ['leaf-a', 'leaf-b', 'leaf-c', 'leaf-d'];
   for (let i = 0; i < count; i += 1) {
     const leaf = document.createElement('span');
-    leaf.className = 'leaf';
-    leaf.textContent = chars[i % chars.length];
+    leaf.className = `leaf ${variants[i % variants.length]}`;
     const left = spots ? spots[i % spots.length].left : 60 + Math.random() * 1160;
     const delay = spots ? spots[i % spots.length].delay : Math.random() * 0.6;
     const dur = spots ? spots[i % spots.length].dur : 1.6 + Math.random() * 1.2;

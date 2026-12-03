@@ -31,7 +31,6 @@ test('the scripted winning run scores identically on replay', () => {
       ['part', ['p', 'e', 'a', 'r', 't', 's', 'n']],
       ['apart', ['a', 'e', 'i', 'o', 'u', 's', 't']],
       ['apartment', ['m', 'e', 'n', 't', 'a', 'r', 's']],
-      ['apartments', ['s', 'a', 'e', 'i', 'o', 'u', 't']],
     ];
     for (const [word, rack] of steps) {
       state.rack = [...rack];
@@ -43,7 +42,7 @@ test('the scripted winning run scores identically on replay', () => {
   const first = play();
   const second = play();
   assert.deepEqual(first, second);
-  assert.equal(first.score, 385);
+  assert.equal(first.score, 183);
 });
 
 test('superstrings are ordered shortest-first, then alphabetical', () => {

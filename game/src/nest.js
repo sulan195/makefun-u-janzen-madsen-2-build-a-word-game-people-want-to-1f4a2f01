@@ -10,11 +10,12 @@
 
 import { STARTERS, isWord, superstrings } from './words.js';
 
-/** A run is 4 successful nests. Four is the deepest a chain can grow from a
- *  3-letter starter in this dictionary (e.g. ART → PART → APART → APARTMENT
- *  → APARTMENTS), so the target is always reachable — and a word that no
- *  longer word can swallow ends the run as a win instead (see submitWord). */
-export const MAX_NESTS = 4;
+/** A run is 3 successful nests. Three is the deepest a chain can grow from
+ *  a 3-letter starter in this dictionary once lazy plurals are banned (e.g.
+ *  ART → PART → APART → APARTMENT), so the target is always reachable — and
+ *  a word that no longer word can legally swallow ends the run as a win
+ *  instead (see submitWord). */
+export const MAX_NESTS = 3;
 /** A wrong word or a pass costs one of these. */
 export const START_LIVES = 3;
 /** Hints per run; each reveals one valid nest and costs 15 points. */
@@ -165,28 +166,82 @@ export function scoreNest(word, nest, streak) {
 }
 
 /**
+ * The lazy-plural rule (panel finding, verified 3 Dec 2026): a new word
+ * that is just the nest word plus a trailing -S (ACT → ACTS, EAT → EATS,
+ * BAR → BARS) is not a nest — it is a free letter, and for three of the
+ * eight starters it wins the whole run in a single move. A lone -S must
+ * grow the word, not just pluralize it. Prefix-S words (CAR → SCAR) are
+ * genuinely different words and stay legal.
+ */
+export function isPluralStep(word, nest) {
+  return word === `${nest}s`;
+}
+
+/**
+ * The nest word's legal continuations: every superstring except a lazy
+ * plural. The terminal-win check and the hint must use this, not the raw
+ * superstrings — otherwise a word whose only longer word is its plural
+ * (APARTMENT → APARTMENTS) would strand the player with no legal move
+ * and no win.
+ */
+export function legalSuperstrings(word) {
+  return superstrings(word).filter((cand) => !isPluralStep(cand, word));
+}
+
+/**
+ * Validate a candidate nest WITHOUT touching the run: the same checks
+ * submitWord enforces, minus the life cost. The UI uses it for a live
+ * hint, so the player sees a doomed word before spending a life on it.
+ * Returns `{ ok: true }` or `{ ok: false, reason, message }`.
+ */
+export function previewNest(state, word) {
+  const w = String(word ?? '').toLowerCase().trim();
+  if (w.length === 0) return { ok: false, reason: 'empty', message: 'Type a word first.' };
+  if (!/^[a-z]+$/.test(w)) return { ok: false, reason: 'letters', message: 'Letters only — no numbers or symbols.' };
+  if (w.length <= state.nest.length) {
+    return { ok: false, reason: 'short', message: `Too short — your word must be longer than ${state.nest.toUpperCase()}.` };
+  }
+  if (!w.includes(state.nest)) {
+    return { ok: false, reason: 'swallow', message: `It must swallow ${state.nest.toUpperCase()} whole — those letters, in order, inside your word.` };
+  }
+  if (isPluralStep(w, state.nest)) {
+    return { ok: false, reason: 'plural', message: `Adding only -S doesn't count — grow the word, don't just pluralize it.` };
+  }
+  if (!isWord(w)) {
+    return { ok: false, reason: 'unknown', message: `${w.toUpperCase()} is not in the dictionary.` };
+  }
+  const cover = rackCoverage(w, state.nest, state.rack);
+  if (!cover.ok) {
+    return { ok: false, reason: 'rack', message: `You need a ${cover.missing.toUpperCase()} tile for that — the rack does not have one.` };
+  }
+  return { ok: true };
+}
+
+/** The daily challenge: one shared puzzle per UTC day, counting from the
+ *  competition's opening week. The same number is the run's seed, so every
+ *  player who starts the day gets the same starter and the same rack. */
+const DAILY_EPOCH_UTC = Date.UTC(2026, 11, 1);
+export function dailyNumber(date = new Date()) {
+  const dayUtc = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  return Math.floor((dayUtc - DAILY_EPOCH_UTC) / 86400000) + 1;
+}
+export function dailySeed(date = new Date()) {
+  return dailyNumber(date);
+}
+
+/**
  * Try to nest `word`. Returns a result object the UI turns into feedback:
  * `{ ok: true, gained, ... }` on success, `{ ok: false, reason, message }`
  * on failure (a failure costs a life). `word` is case-insensitive.
  */
 export function submitWord(state, word) {
   if (state.over) return { ok: false, reason: 'over', message: 'This run is over — start a new nest.' };
-  const w = String(word ?? '').toLowerCase().trim();
-  if (w.length === 0) return { ok: false, reason: 'empty', message: 'Type a word first.' };
-  if (!/^[a-z]+$/.test(w)) return { ok: false, reason: 'letters', message: 'Letters only — no numbers or symbols.' };
-  if (w.length <= state.nest.length) {
-    return fail(state, 'short', `Too short — your word must be longer than ${state.nest.toUpperCase()}.`);
-  }
-  if (!w.includes(state.nest)) {
-    return fail(state, 'swallow', `It must swallow ${state.nest.toUpperCase()} whole — those letters, in order, inside your word.`);
-  }
-  if (!isWord(w)) {
-    return fail(state, 'unknown', `${w.toUpperCase()} is not in the dictionary.`);
-  }
+  const check = previewNest(state, word);
+  if (!check.ok) return fail(state, check.reason, check.message);
+  const w = String(word).toLowerCase().trim();
+  // previewNest already proved the rack covers the word; recompute the
+  // tile indexes so the success path can consume them.
   const cover = rackCoverage(w, state.nest, state.rack);
-  if (!cover.ok) {
-    return fail(state, 'rack', `You need a ${cover.missing.toUpperCase()} tile for that — the rack does not have one.`);
-  }
 
   // Success: consume the tiles, grow the nest, pay the score, refill.
   const usedSet = new Set(cover.used);
@@ -205,9 +260,11 @@ export function submitWord(state, word) {
     state.over = true;
     state.won = true;
     state.wonHow = 'nests';
-  } else if (superstrings(w).length === 0) {
-    // The new nest word cannot be swallowed by any longer word: the nest
-    // is grown as far as it goes, and the run ends as a win, not a trap.
+  } else if (legalSuperstrings(w).length === 0) {
+    // The new nest word cannot be legally swallowed by any longer word:
+    // the nest is grown as far as it goes, and the run ends as a win,
+    // not a trap. (A word whose only superstring is its own plural, e.g.
+    // APARTMENT → APARTMENTS, counts as terminal: the plural is banned.)
     state.over = true;
     state.won = true;
     state.wonHow = 'terminal';
@@ -239,7 +296,7 @@ function fail(state, reason, message) {
 export function useHint(state) {
   if (state.over) return { ok: false, message: 'This run is over.' };
   if (state.hints <= 0) return { ok: false, message: 'No hints left.' };
-  for (const cand of superstrings(state.nest)) {
+  for (const cand of legalSuperstrings(state.nest)) {
     if (rackCoverage(cand, state.nest, state.rack).ok) {
       state.hints -= 1;
       state.score = Math.max(0, state.score - HINT_COST);

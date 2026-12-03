@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   ALL_WORDS, WORD_SET, STARTERS, isWord, superstrings,
 } from '../game/src/words.js';
+import { legalSuperstrings } from '../game/src/nest.js';
 
 test('dictionary shape: 2400+ unique lowercase words, 3–10 letters', () => {
   assert.equal(ALL_WORDS.length, WORD_SET.size, 'no duplicate words');
@@ -28,22 +29,27 @@ test('every starter has at least 12 superstrings (no dead opening)', () => {
 });
 
 test('the how-to example chain is real and nestable', () => {
-  for (const word of ['art', 'part', 'apart', 'apartment', 'apartments']) {
+  for (const word of ['art', 'part', 'apart', 'apartment']) {
     assert.equal(isWord(word), true, `${word} must be in the dictionary`);
   }
   assert.ok(superstrings('art').includes('part'));
   assert.ok(superstrings('part').includes('apart'));
   assert.ok(superstrings('apart').includes('apartment'));
+  // APARTMENT's only superstring is its banned plural, so it is terminal:
+  // the chain ends there as a perfect nest, not with a lazy -S.
   assert.ok(superstrings('apartment').includes('apartments'));
+  assert.deepEqual(legalSuperstrings('apartment'), []);
 });
 
-test('a chain of 5 words (4 nests) exists, so a run can be won', () => {
-  // Depth-first search over the nest graph, memoised.
+test('a chain of 4 words (3 nests) exists, so a run can be won', () => {
+  // Depth-first search over the LEGAL nest graph (lazy plurals excluded),
+  // memoised. The longest legal chain anywhere is 4 words — that is why
+  // MAX_NESTS is 3; runs that cannot reach it end by terminal win instead.
   const memo = new Map();
   const depth = (word) => {
     if (memo.has(word)) return memo.get(word);
     let best = [word];
-    for (const next of superstrings(word)) {
+    for (const next of legalSuperstrings(word)) {
       const chain = depth(next);
       if (chain.length + 1 > best.length) best = [word, ...chain];
     }
@@ -56,7 +62,8 @@ test('a chain of 5 words (4 nests) exists, so a run can be won', () => {
     const chain = depth(word);
     if (chain.length > longest.length) longest = chain;
   }
-  assert.ok(longest.length >= 5, `longest chain is only ${longest.length}: ${longest.join(' -> ')}`);
+  assert.ok(longest.length >= 4, `longest legal chain is only ${longest.length}: ${longest.join(' -> ')}`);
+  assert.equal(longest.length, 4, `a 5-word legal chain would break MAX_NESTS=3: ${longest.join(' -> ')}`);
 });
 
 test('every dictionary word is in the words_alpha oracle (when present)', () => {

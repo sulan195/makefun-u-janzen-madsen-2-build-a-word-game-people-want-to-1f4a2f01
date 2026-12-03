@@ -17,7 +17,9 @@ The nest word's letters are free; new letters come from your 7-tile rack.
 ART → PART → APART → APARTMENT
 ```
 
-- **4 nests** finish a run — or grow the word until no longer word can swallow it (a perfect nest). A wrong word or a pass costs a life — you have 3.
+- **3 nests** finish a run — or grow the word until no longer word can swallow it (a perfect nest). A wrong word or a pass costs a life — you have 3.
+- **No lazy plurals:** adding only -S to the nest word doesn't count as a nest — grow the word, don't just pluralize it. (A lone -S used to win runs in a single move; the rule closes that.)
+- **Daily #N:** every day brings one shared puzzle — the same starter and rack for everyone. Play again any time for a fresh random seed.
 - **Score:** a nest scores the square of its new length. Rare letters pay
   extra. Unbroken streaks multiply.
 - **Hints:** 3 per run, each reveals one valid nest (−15 points).
@@ -60,8 +62,10 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 The wordplay is **nesting**: a word that hides another word inside it.
 Finding the swallow is the whole puzzle — vocabulary, not reflexes — and
 every success is visible: the new word blooms around the old one, the chain
-grows down the side of the screen, and the score pops. A short game that
-works end to end beats a long one that half works: one run is 4 nests, about
+grows down the side of the screen, and the score pops. Before you nest, the
+hint under your word says whether it will work — a doomed word shows its
+reason there, so a life is never lost as a surprise. A short game that
+works end to end beats a long one that half works: one run is 3 nests, about
 three minutes, start to finish.
 
 ---

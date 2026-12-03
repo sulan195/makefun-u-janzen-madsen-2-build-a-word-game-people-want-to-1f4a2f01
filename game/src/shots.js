@@ -8,9 +8,17 @@
 // guarantee the scripted chain). If a scripted move ever fails, the scene
 // throws instead of screenshotting a lie.
 //
-// The scripted chain is the how-to example: ART → PART → APART → APARTMENT
-// → APARTMENTS (4 nests, a win). Shots are named 1-cover / 2-howto /
-// 3-play / 4-end in shots.json; the first by name is the cover.
+// The scripted chains — one per shot, so the dossier never reuses the same
+// run twice (panel finding, 3 Dec 2026: all four shots showed the same ART
+// chain and the same A E I O U S T rack). Each chain is real play through
+// submitWord, and each shot stages a different starter:
+//   cover: ART → PART → APART, APARTMENT typed and ready (2 nests, +33 just scored)
+//   play:  CAR → CARE, CARED typed and ready (mid-run, a different starter)
+//   end:   WIN → WING → SWING → SWINGING (3 nests, a win — 153 points)
+// Shots are named 1-cover / 2-howto / 3-play / 4-end in shots.json; the
+// first by name is the cover. No shot uses a lazy plural: APARTMENTS is
+// not a legal nest (nest.js), so the ART chain's climax is APARTMENT typed,
+// one nest from a perfect run.
 
 import { createRun, submitWord, rackCoverage } from './nest.js';
 import {
@@ -19,10 +27,10 @@ import {
 } from './render.js';
 
 export const SHOTS = {
-  cover: 'The climax: APARTMENT just nested (+131), APARTMENTS typed and ready.',
+  cover: 'The climax: APARTMENT typed and ready, one nest from a perfect run — +33 just scored.',
   howto: 'The how-to screen: the rules, the controls, the twist.',
-  play: 'Mid-run: PART nested, APART typed, feedback showing.',
-  end: 'The end of a run: the full chain, the final score.',
+  play: 'Mid-run on a different starter: CARE nested, CARED typed, feedback showing.',
+  end: 'The end of a run on a third starter: WIN grew to SWINGING, 153 points.',
 };
 
 /**
@@ -77,57 +85,59 @@ export function applyShot(name, seed, hooks) {
     renderRack(run);
     renderTyped('', '');
   } else if (name === 'play') {
-    stageRack(['p', 'e', 'a', 'r', 't', 's', 'n']);
-    const first = nest('part');
-    prevNest = 'art';
-    // Stage the rack for APART, then type it: A is the fresh letter.
-    stageRack(['a', 'e', 'i', 'o', 'u', 's', 't']);
-    const typed = fillTyped(run, 'apart');
+    // A different starter (CAR) and a different chain from the cover.
+    run.nest = 'car';
+    run.chain = [{ word: 'car', score: 0 }];
+    stageRack(['a', 'r', 'e', 'c', 'a', 'r', 'e']);
+    const first = nest('care');
+    prevNest = 'car';
+    // Stage the rack for CARED, then type it: D is the fresh letter.
+    stageRack(['d', 'e', 'i', 'o', 'u', 's', 't']);
+    const typed = fillTyped(run, 'cared');
     hooks.setState(run, prevNest);
     showScreen('play');
     renderHud(run);
     renderNestWord(run.nest, prevNest);
     renderChain(run);
     renderRack(run, typed.used);
-    renderTyped('APART', '✓ Swallows PART — press Enter to nest it.');
-    showFeedback('<strong>PART</strong> swallowed ART! +19 points (×1).', 'good');
-    void first;
+    renderTyped('CARED', '✓ Swallows CARE — press Enter to nest it.');
+    showFeedback(`<strong>CARE</strong> swallowed CAR! +${first.gained} points (×${first.multiplier}).`, 'good');
   } else if (name === 'end') {
-    stageRack(['p', 'e', 'a', 'r', 't', 's', 'n']);
-    nest('part');
-    stageRack(['a', 'e', 'i', 'o', 'u', 's', 't']);
-    nest('apart');
-    stageRack(['m', 'e', 'n', 't', 'a', 'r', 's']);
-    nest('apartment');
-    stageRack(['s', 'a', 'e', 'i', 'o', 'u', 't']);
-    const last = nest('apartments');
-    if (!run.over || !run.won) throw new Error(`shot end: run should be won after 4 nests (over=${run.over} won=${run.won})`);
+    // A third starter (WIN): WING → SWING → SWINGING wins by nests, 153.
+    run.nest = 'win';
+    run.chain = [{ word: 'win', score: 0 }];
+    stageRack(['g', 'e', 'i', 'o', 'u', 's', 't']);
+    nest('wing');
+    stageRack(['s', 'e', 'i', 'o', 'u', 'a', 't']);
+    nest('swing');
+    stageRack(['i', 'n', 'g', 'e', 'a', 'o', 'u']);
+    const last = nest('swinging');
+    if (!run.over || !run.won) throw new Error(`shot end: run should be won after 3 nests (over=${run.over} won=${run.won})`);
     void last;
-    prevNest = 'apartment';
+    prevNest = 'swing';
     hooks.setState(run, prevNest);
     screen = 'end';
     renderEnd(run);
     showScreen('end');
     renderHud(run);
   } else {
-    // cover (default): three nests in, APARTMENTS typed and ready.
+    // cover (default): two nests in, APARTMENT typed and ready — the
+    // +33 from APART still shows as the popup.
     stageRack(['p', 'e', 'a', 'r', 't', 's', 'n']);
     nest('part');
     stageRack(['a', 'e', 'i', 'o', 'u', 's', 't']);
-    nest('apart');
+    const big = nest('apart');
+    prevNest = 'part';
     stageRack(['m', 'e', 'n', 't', 'a', 'r', 's']);
-    const big = nest('apartment');
-    prevNest = 'apart';
-    stageRack(['s', 'a', 'e', 'i', 'o', 'u', 't']);
-    const typed = fillTyped(run, 'apartments');
+    const typed = fillTyped(run, 'apartment');
     hooks.setState(run, prevNest);
     showScreen('play');
     renderHud(run);
     renderNestWord(run.nest, prevNest);
     renderChain(run);
     renderRack(run, typed.used);
-    renderTyped('APARTMENTS', '✓ Swallows APARTMENT — press Enter to nest it.');
-    showFeedback(`<strong>APARTMENT</strong> swallowed APART! +${big.gained} points (×${big.multiplier}).`, 'good');
+    renderTyped('APARTMENT', '✓ Swallows APART — press Enter to nest it.');
+    showFeedback(`<strong>APART</strong> swallowed PART! +${big.gained} points (×${big.multiplier}).`, 'good');
     showPopup(`+${big.gained}`, 350, 140);
     spawnParticles(12, COVER_SPOTS);
   }

@@ -12,7 +12,13 @@
        and the run's live numbers (score, lives, hints, combo). -->
   <header id="masthead">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">🪹</span>
+      <svg class="brand-mark" viewBox="0 0 34 30" aria-hidden="true">
+        <ellipse cx="17" cy="20" rx="15" ry="7" fill="none" stroke="#c98f2e" stroke-width="2.5"/>
+        <ellipse cx="17" cy="17" rx="11" ry="5" fill="none" stroke="#a8763e" stroke-width="2"/>
+        <circle cx="11" cy="13" r="4" fill="#fcd34d"/>
+        <circle cx="18" cy="11" r="4.5" fill="#fde68a"/>
+        <circle cx="25" cy="14" r="3.5" fill="#fdba74"/>
+      </svg>
       <span class="brand-name">WORDNEST</span>
       <span class="brand-tag">Grow a word. Swallow it whole.</span>
     </div>
@@ -43,13 +49,15 @@
         <li><strong>Swallow:</strong> your word must contain the nest word, letter for letter, in order — and be longer.</li>
         <li><strong>Build it:</strong> type the word, or tap tiles from your rack. The nest word's letters are free; new letters come from the rack.</li>
         <li><strong>Score:</strong> longer nests score the square of their length. Rare letters pay extra. Streaks multiply.</li>
-        <li><strong>Survive:</strong> 4 nests finish a run — or grow the word until no longer word can swallow it. A wrong word or a pass costs a life — you have 3.</li>
+        <li><strong>Survive:</strong> 3 nests finish a run — or grow the word until no longer word can swallow it. A wrong word or a pass costs a life — you have 3.</li>
+        <li><strong>No lazy plurals:</strong> adding only -S to the nest word doesn't count as a nest — grow the word, don't just pluralize it.</li>
       </ol>
       <div class="howto-controls">
         <span><kbd>type</kbd> letters</span><span><kbd>Enter</kbd> nest it</span>
         <span><kbd>H</kbd> hint (−15)</span><span><kbd>W</kbd> wild tile</span><span><kbd>Esc</kbd> pass (−1 ♥)</span>
       </div>
       <button id="btn-start" class="big-button" type="button">Start nesting →</button>
+      <p class="daily-line" id="daily-line-howto"></p>
       <p class="howto-foot">A complete game in one sitting · No install · No network · Just words.</p>
     </section>
   </main>
@@ -105,6 +113,7 @@
       <h2>Your chain</h2>
       <ol class="chain end-chain" id="end-chain"></ol>
       <p class="end-best" id="end-best"></p>
+      <p class="daily-line" id="daily-line-end"></p>
       <button id="btn-again" class="big-button" type="button">Nest again ↻</button>
       <p class="howto-foot">WORDNEST — Grow a word. Swallow it whole.</p>
     </section>

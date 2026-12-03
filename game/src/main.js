@@ -8,6 +8,7 @@
 
 import {
   createRun, submitWord, useHint, useWild, passTurn, rackCoverage,
+  previewNest, dailySeed, dailyNumber,
 } from './nest.js';
 import {
   showScreen, renderHud, renderNestWord, renderChain, renderRack,
@@ -16,7 +17,10 @@ import {
 import { bindInput } from './input.js';
 import { applyShot, SHOTS } from './shots.js';
 
-let state = createRun();
+/** The run waiting behind the how-to screen is today's daily puzzle: the
+ *  same starter and rack for everyone, so the day itself is the reason to
+ *  come back. "Nest again" after a run starts a fresh random seed. */
+let state = createRun(dailySeed());
 let screen = 'howto';
 /** The word being typed: [{ ch, tile }] — tile is a rack index, or null for
  *  a letter typed from the keyboard (the nest word's letters are free). */
@@ -71,15 +75,25 @@ function usedTiles() {
   return new Set(typed.map((entry) => entry.tile).filter((tile) => tile !== null));
 }
 
-/** Live hint under the typed word: what the typed letters still need. */
+/**
+ * Live hint under the typed word: what the typed letters still need — and,
+ * for a word that looks finished, whether nesting it would cost a life.
+ * The consequence is visible BEFORE the player presses Enter: a doomed
+ * word shows its ✗ reason here, never as a surprise after the life is gone.
+ */
 function typedHint() {
   const word = typedWord();
-  if (word.length === 0) return '';
+  if (word.length === 0) return 'A wrong word costs 1 ♥ — check the hint before you nest.';
   if (word.length <= state.nest.length) return `Longer than ${state.nest.toUpperCase()} — keep going.`;
   if (!word.includes(state.nest)) return `Must swallow ${state.nest.toUpperCase()} whole.`;
-  const cover = rackCoverage(word, state.nest, state.rack);
-  if (!cover.ok) return `Needs a ${cover.missing.toUpperCase()} tile — not on the rack.`;
-  return `✓ Swallows ${state.nest.toUpperCase()} — press Enter to nest it.`;
+  const check = previewNest(state, word);
+  if (check.ok) return `✓ Swallows ${state.nest.toUpperCase()} — press Enter to nest it.`;
+  if (check.reason === 'rack') {
+    const cover = rackCoverage(word, state.nest, state.rack);
+    const missing = cover.missing ? cover.missing.toUpperCase() : '?';
+    return `Needs a ${missing} tile — not on the rack. Nesting it would cost 1 ♥.`;
+  }
+  return `✗ ${check.message} Nesting it would cost 1 ♥.`;
 }
 
 function refreshPlay() {
@@ -112,9 +126,7 @@ function fillTyped(word) {
 
 // ---- actions ----
 
-function startRun() {
-  ensureAudio();
-  state = createRun();
+function showPlay() {
   typed = [];
   prevNest = null;
   screen = 'play';
@@ -123,6 +135,21 @@ function startRun() {
   refreshPlay();
   setStatus(`New run. The nest word is ${state.nest}.`);
   playClick();
+}
+
+/** Start from the how-to screen: play today's daily puzzle (the run
+ *  already waiting behind it, seeded by the day). */
+function startRun() {
+  ensureAudio();
+  showPlay();
+}
+
+/** "Nest again" after a run: a fresh random seed — a new starter, a new
+ *  rack, a new reason to play one more. */
+function startFreshRun() {
+  ensureAudio();
+  state = createRun();
+  showPlay();
 }
 
 function onLetter(ch, tileIndex) {
@@ -241,8 +268,16 @@ function boot() {
     rackLetter: (index) => state.rack[index] ?? null,
     onLetter, onBackspace, onSubmit, onHint, onWild, onPass,
     onStart: startRun,
-    onAgain: startRun,
+    onAgain: startFreshRun,
   });
+
+  // The daily lines are static for the day; set them before any screen
+  // (including ?shot= scenes) so the screenshots carry the replay reason.
+  const day = dailyNumber();
+  const howtoLine = document.getElementById('daily-line-howto');
+  if (howtoLine) howtoLine.textContent = `Daily #${day} — the same starter and rack for everyone today. A fresh one arrives tomorrow.`;
+  const endLine = document.getElementById('daily-line-end');
+  if (endLine) endLine.textContent = `Daily #${day} — tomorrow brings a new starter and a new rack. Or play again now for a fresh random seed.`;
 
   const params = new URLSearchParams(window.location.search);
   const shot = params.get('shot');
